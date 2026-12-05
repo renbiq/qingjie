@@ -11,6 +11,7 @@ namespace QingJie
         public string SaveFolder;
         public string FormatId;
         public bool AnnotateAfterCapture;
+        public bool QuickCapture;
         public Keys HotkeyKey;
         public uint HotkeyModifiers;
         public int WindowX;
@@ -33,7 +34,8 @@ namespace QingJie
             {
                 SaveFolder = Path.Combine(pictures, "轻截"),
                 FormatId = "png",
-                AnnotateAfterCapture = true,
+                AnnotateAfterCapture = false,
+                QuickCapture = true,
                 HotkeyKey = Keys.F2,
                 HotkeyModifiers = NativeMethods.MOD_CONTROL | NativeMethods.MOD_SHIFT,
                 WindowX = -1,
@@ -49,6 +51,7 @@ namespace QingJie
         public static AppSettings Load(string path)
         {
             AppSettings settings = CreateDefault();
+            bool hasQuickSetting = false;
             try
             {
                 if (!File.Exists(path)) return settings;
@@ -66,6 +69,11 @@ namespace QingJie
                         settings.SaveFolder = Encoding.UTF8.GetString(Convert.FromBase64String(value));
                     else if (key == "format") settings.FormatId = value;
                     else if (key == "annotate" && Boolean.TryParse(value, out boolean)) settings.AnnotateAfterCapture = boolean;
+                    else if (key == "quick" && Boolean.TryParse(value, out boolean))
+                    {
+                        settings.QuickCapture = boolean;
+                        hasQuickSetting = true;
+                    }
                     else if (key == "hotkey" && Int32.TryParse(value, out number)) settings.HotkeyKey = (Keys)number;
                     else if (key == "modifiers" && UInt32.TryParse(value, out unsignedNumber)) settings.HotkeyModifiers = unsignedNumber;
                     else if (key == "x" && Int32.TryParse(value, out number)) settings.WindowX = number;
@@ -73,6 +81,14 @@ namespace QingJie
                 }
             }
             catch { return CreateDefault(); }
+
+            // Migrate settings created before quick capture existed. The new safe
+            // default is to finish immediately instead of unexpectedly opening the editor.
+            if (!hasQuickSetting)
+            {
+                settings.QuickCapture = true;
+                settings.AnnotateAfterCapture = false;
+            }
 
             if (String.IsNullOrWhiteSpace(settings.SaveFolder)) settings.SaveFolder = CreateDefault().SaveFolder;
             if (QualityOption.Find(settings.FormatId) == null) settings.FormatId = "png";
@@ -91,6 +107,7 @@ namespace QingJie
             string content = "folder=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(SaveFolder ?? "")) + Environment.NewLine +
                 "format=" + (FormatId ?? "png") + Environment.NewLine +
                 "annotate=" + AnnotateAfterCapture + Environment.NewLine +
+                "quick=" + QuickCapture + Environment.NewLine +
                 "hotkey=" + (int)HotkeyKey + Environment.NewLine +
                 "modifiers=" + HotkeyModifiers + Environment.NewLine +
                 "x=" + WindowX + Environment.NewLine +

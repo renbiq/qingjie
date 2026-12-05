@@ -56,6 +56,15 @@ namespace QingJie
                 if (loaded.SaveFolder != original.SaveFolder || loaded.FormatId != "jpg95")
                     throw new InvalidOperationException("设置读写测试失败。");
 
+                string legacyFile = Path.Combine(root, "legacy-settings.ini");
+                File.WriteAllText(legacyFile,
+                    "folder=" + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(original.SaveFolder)) + Environment.NewLine +
+                    "format=png" + Environment.NewLine + "annotate=True" + Environment.NewLine,
+                    System.Text.Encoding.UTF8);
+                AppSettings migrated = AppSettings.Load(legacyFile);
+                if (!migrated.QuickCapture || migrated.AnnotateAfterCapture)
+                    throw new InvalidOperationException("旧设置迁移测试失败。");
+
                 using (Bitmap bitmap = new Bitmap(320, 180))
                 using (Graphics graphics = Graphics.FromImage(bitmap))
                 {

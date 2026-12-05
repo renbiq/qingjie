@@ -15,6 +15,7 @@ namespace QingJie
         private readonly AppSettings settings;
         private readonly ComboBox quality;
         private readonly CheckBox annotate;
+        private readonly CheckBox quickCapture;
         private readonly Button folderButton;
         private readonly Button hotkeyButton;
         private readonly Label status;
@@ -33,7 +34,7 @@ namespace QingJie
             TopMost = true;
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
-            ClientSize = new Size(790, 102);
+            ClientSize = new Size(890, 102);
             BackColor = Color.FromArgb(31, 35, 41);
             ForeColor = Color.White;
             Font = new Font("微软雅黑 UI", 9F);
@@ -41,23 +42,40 @@ namespace QingJie
 
             Label title = new Label { Text = "轻截", Left = 14, Top = 9, Font = new Font(Font.FontFamily, 10.5F, FontStyle.Bold), AutoSize = true };
             Label dragTip = new Label { Text = "拖动窗口  ·  快捷键随时截图", Left = 62, Top = 11, ForeColor = Color.FromArgb(160, 168, 178), AutoSize = true };
-            status = new Label { Text = "就绪", Left = 350, Top = 11, Width = 350, ForeColor = Color.FromArgb(119, 206, 144), TextAlign = ContentAlignment.TopRight };
-            Button hide = SmallButton("—", 711, 4); hide.Click += delegate { HideToTray(); };
-            Button close = SmallButton("×", 752, 4); close.Click += delegate { ExitApplication(); };
+            status = new Label { Text = "就绪", Left = 390, Top = 11, Width = 400, ForeColor = Color.FromArgb(119, 206, 144), TextAlign = ContentAlignment.TopRight };
+            Button hide = SmallButton("—", 811, 4); hide.Click += delegate { HideToTray(); };
+            Button close = SmallButton("×", 852, 4); close.Click += delegate { ExitApplication(); };
 
             Button region = MainButton("区域截图", 14, 43, 92, Color.FromArgb(38, 126, 214));
             region.Click += delegate { CaptureRegion(); };
             Button full = MainButton("全屏", 112, 43, 64, Color.FromArgb(57, 62, 72));
             full.Click += delegate { CaptureFullScreen(); };
 
+            quickCapture = new CheckBox
+            {
+                Text = "速截模式", Left = 187, Top = 52, Width = 86,
+                Checked = settings.QuickCapture, ForeColor = Color.White, BackColor = Color.Transparent
+            };
+            quickCapture.CheckedChanged += delegate
+            {
+                if (quickCapture.Checked) annotate.Checked = false;
+                settings.QuickCapture = quickCapture.Checked;
+                SaveSettings();
+            };
+
             annotate = new CheckBox
             {
-                Text = "截图后标注", Left = 187, Top = 52, Width = 104,
+                Text = "截图后标注", Left = 276, Top = 52, Width = 104,
                 Checked = settings.AnnotateAfterCapture, ForeColor = Color.White, BackColor = Color.Transparent
             };
-            annotate.CheckedChanged += delegate { settings.AnnotateAfterCapture = annotate.Checked; SaveSettings(); };
+            annotate.CheckedChanged += delegate
+            {
+                if (annotate.Checked) quickCapture.Checked = false;
+                settings.AnnotateAfterCapture = annotate.Checked;
+                SaveSettings();
+            };
 
-            quality = new ComboBox { Left = 298, Top = 47, Width = 135, Height = 30, DropDownStyle = ComboBoxStyle.DropDownList };
+            quality = new ComboBox { Left = 387, Top = 47, Width = 125, Height = 30, DropDownStyle = ComboBoxStyle.DropDownList };
             quality.Items.AddRange(QualityOption.All);
             for (int i = 0; i < quality.Items.Count; i++)
                 if (((QualityOption)quality.Items[i]).Id == settings.FormatId) quality.SelectedIndex = i;
@@ -68,16 +86,16 @@ namespace QingJie
                 SaveSettings();
             };
 
-            folderButton = MainButton("", 440, 43, 184, Color.FromArgb(57, 62, 72));
+            folderButton = MainButton("", 519, 43, 178, Color.FromArgb(57, 62, 72));
             folderButton.TextAlign = ContentAlignment.MiddleLeft;
             folderButton.Click += delegate { ChooseFolder(); };
             UpdateFolderButton();
 
-            hotkeyButton = MainButton("", 632, 43, 144, Color.FromArgb(57, 62, 72));
+            hotkeyButton = MainButton("", 704, 43, 172, Color.FromArgb(57, 62, 72));
             hotkeyButton.Click += delegate { ChangeHotkey(); };
             UpdateHotkeyButton();
 
-            Controls.AddRange(new Control[] { title, dragTip, status, hide, close, region, full, annotate, quality, folderButton, hotkeyButton });
+            Controls.AddRange(new Control[] { title, dragTip, status, hide, close, region, full, quickCapture, annotate, quality, folderButton, hotkeyButton });
             foreach (Control control in new Control[] { this, title, dragTip, status })
                 control.MouseDown += DragWindow;
 
@@ -175,9 +193,10 @@ namespace QingJie
         private void HandleCaptured(Bitmap bitmap)
         {
             settings.AnnotateAfterCapture = annotate.Checked;
+            settings.QuickCapture = quickCapture.Checked;
             settings.FormatId = ((QualityOption)quality.SelectedItem).Id;
             SaveSettings();
-            if (settings.AnnotateAfterCapture)
+            if (settings.AnnotateAfterCapture && !settings.QuickCapture)
             {
                 using (AnnotationEditor editor = new AnnotationEditor(bitmap, settings))
                 {
