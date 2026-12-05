@@ -53,7 +53,7 @@ namespace QingJie
 
             quickCapture = new CheckBox
             {
-                Text = "速截模式", Left = 187, Top = 52, Width = 86,
+                Text = "速截", Left = 187, Top = 52, Width = 62,
                 Checked = settings.QuickCapture, ForeColor = Color.White, BackColor = Color.Transparent
             };
             quickCapture.CheckedChanged += delegate
@@ -65,7 +65,7 @@ namespace QingJie
 
             annotate = new CheckBox
             {
-                Text = "截图后标注", Left = 276, Top = 52, Width = 104,
+                Text = "截图后标注", Left = 252, Top = 52, Width = 104,
                 Checked = settings.AnnotateAfterCapture, ForeColor = Color.White, BackColor = Color.Transparent
             };
             annotate.CheckedChanged += delegate
